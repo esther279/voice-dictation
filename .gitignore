@@ -1,3 +1,6 @@
 # Personal dictation lists (kept in Dropbox, never shared)
 vocab.txt
 replacements.tsv
+__pycache__/
+# Working notes (synced by Dropbox, not shared)
+SESSION-NOTES.md

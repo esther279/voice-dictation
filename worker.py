@@ -103,13 +103,13 @@ def type_text(text):
     if os.environ.get("XDG_SESSION_TYPE") == "wayland" or os.environ.get("WAYLAND_DISPLAY"):
         env = dict(os.environ)
         env.setdefault("YDOTOOL_SOCKET", "/run/ydotoold/socket")
-        r = subprocess.run(["ydotool", "type", "--key-delay", "4", "--key-hold", "4", "--file", "-"],
+        r = subprocess.run(["ydotool", "type", "--key-delay", "1", "--key-hold", "1", "--file", "-"],
                            input=to_ascii(text), text=True, env=env, check=False,
                            capture_output=True)
         if r.returncode != 0:
             notify(f"ydotool failed: {(r.stderr or r.stdout).strip()[:120]}", urgency="critical")
     else:
-        subprocess.run(["xdotool", "type", "--clearmodifiers", "--delay", "3", "--", text],
+        subprocess.run(["xdotool", "type", "--clearmodifiers", "--delay", "1", "--", text],  # 1 ms: tested intact in Claude Code
                        check=False)
 
 
