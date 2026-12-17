@@ -1,0 +1,23 @@
+# ydotoold as a system service, for voice dictation on Wayland.
+#
+# Why not the package's user service: that one needs your user in the `input`
+# group, which would also let any program you run READ every keyboard
+# (a keylogger risk). Here only this root daemon touches /dev/uinput, and its
+# socket is owned by one user (mode 0600). Mouse is disabled: keyboard only.
+#
+# Install (replace @UID@ with your numeric user id):
+#   sed "s/@UID@/$(id -u)/g" ydotoold.service | sudo tee /etc/systemd/system/ydotoold.service
+#   sudo systemctl daemon-reload && sudo systemctl enable --now ydotoold
+#   systemctl --user mask ydotool     # stop the package's user service from retrying
+[Unit]
+Description=ydotool daemon (keyboard only) for voice dictation
+
+[Service]
+ExecStart=/usr/bin/ydotoold --socket-path=/run/ydotoold/socket --socket-own=@UID@:@UID@ --socket-perm=0600 --mouse-off
+RuntimeDirectory=ydotoold
+RuntimeDirectoryMode=0755
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

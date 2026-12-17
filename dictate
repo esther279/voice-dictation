@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Push-to-talk dictation with local Whisper. Bound to F9 in GNOME.
+# Press once: start recording. Press again: stop, transcribe, type into the
+# focused window. Never presses Enter. Audio never leaves this machine.
+#   Vocabulary:   vocab.txt         } in the voice-dictation folder (Dropbox);
+#   Corrections:  replacements.tsv  } path recorded in ~/.local/share/voice-dictation-local/source_dir
+#   Code + venv:  ~/.local/share/voice-dictation-local/
+set -u
+APP="$HOME/.local/share/voice-dictation-local"
+STATE="${XDG_RUNTIME_DIR:-/tmp}/dictate"
+mkdir -p "$STATE"
+
+# Debounce: GNOME re-runs this for every key auto-repeat while F9 is held
+# (~30x/s after a ~0.5 s delay). Serialize runs with a lock, and ignore any
+# press within 0.8 s of the previous one; repeats keep refreshing the time.
+exec 9>"$STATE/lock"
+flock 9
+now=$(date +%s%3N)
+last=$(cat "$STATE/last_press" 2>/dev/null || echo 0)
+echo "$now" > "$STATE/last_press"
+if [ $((now - last)) -lt 800 ]; then exit 0; fi
+
+alive() { [ -f "$1" ] && kill -0 "$(cat "$1")" 2>/dev/null; }
+beep()  { pw-play "/usr/share/sounds/freedesktop/stereo/$1.oga" >/dev/null 2>&1 9>&- & }
+note()  { notify-send -a Dictate -u low -t "${2:-2500}" \
+            -h string:x-canonical-private-synchronous:dictate "Dictate" "$1"; }
+
+if alive "$STATE/rec.pid"; then
+  # Second press: stop recording; the worker takes it from here.
+  kill -TERM "$(cat "$STATE/rec.pid")"
+  beep device-removed
+  note "Transcribing…"
+  exit 0
+fi
+
+if alive "$STATE/worker.pid"; then
+  note "Still transcribing the last one…"
+  exit 0
+fi
+
+# First press: start recording and start loading the model in parallel.
+rm -f "$STATE/rec.wav"
+# setsid: the recorder outlives this script. 9>&-: children must not hold the lock.
+setsid pw-record --rate 16000 --channels 1 --format s16 "$STATE/rec.wav" \
+  >>"$STATE/rec.log" 2>&1 < /dev/null 9>&- &
+echo $! > "$STATE/rec.pid"
+echo "$(date '+%F %T') start pid=$!" >> "$STATE/rec.log"
+beep device-added
+note "🎙 Recording… press F9 to stop" 300000
+
+setsid "$APP/venv/bin/python" "$APP/worker.py" "$STATE" \
+  >>"$STATE/worker.log" 2>&1 < /dev/null 9>&- &
+echo $! > "$STATE/worker.pid"

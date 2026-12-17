@@ -1,0 +1,20 @@
+# Terms Whisper should expect, comma or newline separated.
+# LIMIT: Whisper reads only the LAST ~220 tokens of this list; extra terms at
+# the top are silently ignored. Most important terms go at the BOTTOM.
+# Only add what Whisper gets wrong: acronyms, chemical names, people's names.
+# Ordinary English (lamellar, self-assembly, Gaussian process) is fine without.
+
+# Lower priority
+fvGP, gp2Scale, HGDL, CD-SAXS, GI-tomo, keV, SciAnalysis, subagent
+
+# Polymers and materials (acronyms Whisper can't guess)
+PDMS, PMMA, PS-b-PMMA, PS-b-P2VP, P2VP, PEO, P3HT, PEDOT:PSS, SVA, DSA
+
+# Computing (only terms Whisper tends to mishear, e.g. Git -> "get")
+Git, GitHub, Git repo, README, CLI, API, JSON, YAML, conda, venv, pip, PyPI, SSH, sudo, Bash, Wayland, ydotool, Claude Code, CLAUDE.md
+
+# People (names are the most common slips; add your priority authors here)
+Marcus Noack, Kevin Yager, Ruipeng Li, Gregory Doerk
+
+# Facility and core terms (highest priority, read last)
+gpCAM, CFN, NSLS-II, CMS, 11-BM, SAXS, WAXS, GISAXS, GIWAXS, WNC beamline, BNL, VISION
